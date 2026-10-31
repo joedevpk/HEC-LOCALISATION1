@@ -1,3 +1,33 @@
+# HEC Localisation — Itinéraire mobile (passe 7) : analyse de la vidéo + vérification de version
+
+## A. Ce que montre la vidéo (observé image par image, `captures/video_utilisateur_images_cles.png`)
+1. **L'en-tête de la feuille « Itinéraire » montre encore la croix (✕) à droite, et aucune des deux icônes de la nouvelle version (⌄ et œil barré).**
+   Le téléphone exécute donc une ancienne version du code — pas la passe 6.
+2. L'image où la croix est touchée (halo gris autour du ✕) est suivie, **sur l'image d'après**, de la disparition simultanée de la feuille, du tracé bleu
+   et du marqueur rouge de destination ; la carte se recadre alors sur la seule position GPS (point vert). C'est exactement le comportement de l'ancien `closePanel()`
+   (efface destination, résultat d'itinéraire, navigation), que j'ai reproduit sur l'ancien code (12 829 px de tracé → 0).
+3. Le trajet de la vidéo (10,5 km, 126 min, 71 étapes) est calculé par le service externe, feuille déployée par-dessus la carte : le tracé n'est que partiellement visible, d'où le geste de fermer la feuille.
+
+**Conclusion honnête** : la vidéo prouve que *l'ancienne* version tourne sur votre téléphone ; elle ne permet pas de savoir si la nouvelle n'a pas été déployée sur Render
+ou si elle l'est mais que l'iPhone sert encore l'ancienne copie en cache. Je n'ai accès ni à Render ni à votre téléphone. Avant cette passe, rien dans l'application ne permettait de le savoir.
+
+## B. Ce qui change dans cette passe
+- **Identifiant de build visible** : menu « Plus » (accessible à tous, ligne « Build : … » en bas) et Réglages → À propos. Sur Render, c'est le **numéro de commit** (7 caractères) suivi de la date UTC :
+  comparez-le au commit « Live » du tableau de bord Render. Également dans la console (`window.__HEC_BUILD__`).
+- **Mise à jour automatique de l'application ouverte** (`src/lib/sw-update.ts`, branché dans `src/main.tsx`) : au retour sur l'app, le navigateur cherche une nouvelle version ; quand elle est prête, la page se recharge **une fois** et l'itinéraire en cours est retrouvé.
+  Avant, une page déjà ouverte gardait l'ancien JavaScript jusqu'à un rechargement manuel. Vérifié en conditions réelles (service worker réel) : version A avec itinéraire → version B déployée → bascule automatique sur B, même destination, tracé revenu (`run_update_flow.py`, 5/5).
+  Limite : ce mécanisme n'existe que dans cette version ; la **première** installation sur votre téléphone exige encore un rechargement manuel (voir C).
+
+## C. Comment vérifier que la bonne version tourne (30 secondes)
+1. Déployer ce zip (§ Redéployer plus bas). Dans Render, noter le commit « Live » (7 premiers caractères).
+2. Sur l'iPhone : fermer l'onglet, rouvrir `localisationhec.onrender.com`, **recharger deux fois** (la 1ʳᵉ charge sert l'ancienne copie en cache, la 2ᵉ la nouvelle).
+3. Menu **Plus** → lire « Build : XXXXXXX · … » : doit être égal au commit Render. Sinon : Réglages → Safari → Avancé → Données de sites web → supprimer `localisationhec.onrender.com`, puis recharger.
+   (Les anciennes versions n'affichent aucune ligne « Build » : si elle manque, c'est l'ancienne version.)
+4. Ouvrir un itinéraire : l'en-tête doit montrer **⌄ et œil barré, plus de croix** ; « Fermer l'itinéraire » apparaît **en bas** du panneau.
+
+---
+(Le reste de ce rapport concerne la passe 6, inchangée.)
+
 # HEC Localisation — Masquer la feuille « Itinéraire » sur mobile sans perdre le tracé (passe 6)
 
 ## 0. Reconnaissance d'une erreur de ma passe précédente
@@ -66,3 +96,7 @@ Autres : parcours campus interne en serveur de dev **86/86** · échec du servic
    En cas de doute : Réglages → Safari → Avancé → Données de sites web → supprimer `localisationhec.onrender.com`.
 4. Vérifier que la nouvelle version tourne : dans la feuille « Itinéraire », l'en-tête doit montrer **deux icônes (⌄ et œil barré)** et **plus de croix** ; un bouton « Fermer l'itinéraire » doit apparaître **en bas** du panneau.
 5. Itinéraire hors réseau interne : la fonction Edge `route-walking` doit être déployée (`docs/ROUTING_PROXY.md`) — déjà le cas dans votre capture (trajet openrouteservice affiché).
+
+## Tests de la passe 7
+Vitest **349/349** (4 tests ajoutés pour la mise à jour) · tsc OK · ESLint 0 erreur · scénario de production **83/83** · parcours interne **86/86** · échec du service **6/6** ·
+mise à jour PWA réelle **5/5** (version A → B, itinéraire retrouvé, identifiant de build lisible dans « Plus »).

@@ -12,3 +12,5 @@ en distinguant « rendue » et « visible par l'utilisateur » (hors feuille, na
     python3 repro_x.py             # reproduit l'ancien défaut (croix destructive) — ne s'applique qu'à l'ancien code
 
 Limites : émulation Chromium (iPhone 13 / Pixel 7), pas Safari iOS (WebKit) ni du matériel réel.
+
+    python3 run_update_flow.py     # PWA : version A ouverte avec un itinéraire, version B « déployée » → l'app passe seule sur B et retrouve l'itinéraire

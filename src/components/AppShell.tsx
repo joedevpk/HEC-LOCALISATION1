@@ -516,6 +516,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
             </div>
+            <p className="pb-4 text-center text-[10px] text-slate-400" data-build-id>
+              Build : {typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'inconnu'}
+            </p>
           </div>
         </div>
       )}

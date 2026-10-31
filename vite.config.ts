@@ -3,8 +3,14 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
+// Identifiant de build affiché dans Réglages → À propos : permet de vérifier, sur un téléphone, QUELLE version
+// tourne réellement (Render fournit RENDER_GIT_COMMIT ; c'est le même numéro que dans son tableau de bord).
+const BUILD_COMMIT = (process.env.RENDER_GIT_COMMIT || process.env.GITHUB_SHA || 'local').slice(0, 7);
+const BUILD_ID = `${BUILD_COMMIT} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+
 // https://vitejs.dev/config/
 export default defineConfig({
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   plugins: [
     react(),
     // Mode hors-ligne (ÉTAPE 35 du cahier des charges) : précharge

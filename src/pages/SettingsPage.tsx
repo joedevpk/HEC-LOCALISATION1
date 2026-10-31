@@ -519,6 +519,9 @@ export function SettingsPage() {
               <p className="mt-2 text-xs text-slate-400">
                 Version 1.0 · Données de démonstration · © {new Date().getFullYear()} HEC Kinshasa
               </p>
+              <p className="mt-1 text-xs text-slate-400" data-build-id>
+                Build : {typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'inconnu'}
+              </p>
               {pwaInstallAvailable && (
                 <div className="mt-4">
                   <Button
