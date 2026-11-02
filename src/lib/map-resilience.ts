@@ -162,15 +162,42 @@ export function pickTextFont(style: {
   return (bold ?? fonts[0]).slice(0, 1);
 }
 
+/** Source raster telle que MapLibre la décrit : zoom maximal des tuiles et taille (px) d'une tuile. */
+export interface RasterSourceLimits {
+  maxzoom?: number;
+  tileSize?: number;
+}
+
 /**
- * Zoom maximal réellement exploitable : le plus petit entre la limite
- * configurée et le `maxzoom` déclaré par les sources raster (imagerie).
- * Au-delà du maxzoom d'une source, MapLibre étire les dernières tuiles :
- * on n'autorise donc pas ce zoom (pas de pixellisation artificielle).
+ * Écart entre le zoom d'une tuile (numéro XYZ) et le zoom de la CARTE auquel un pixel de tuile occupe
+ * exactement un pixel d'écran : log2(512 / tileSize). MapLibre numérote son zoom pour des tuiles de
+ * 512 px : une source en tuiles de 256 px est affichée au 1:1 avec des tuiles du zoom (carte + 1).
+ * Vérifié dans le vrai MapLibre 4.7.1 (voir e2e-imagerie/zoomtest.py) : source maxzoom 17 en 256 px →
+ * pixels agrandis ×2 dès le zoom de carte 17 ; en 512 px → dès le zoom de carte 18.
  */
-export function effectiveMaxZoom(configuredMax: number, rasterSourceMaxZooms: Array<number | undefined>): number {
-  const declared = rasterSourceMaxZooms.filter((z): z is number => typeof z === 'number' && Number.isFinite(z) && z > 0);
-  return declared.length === 0 ? configuredMax : Math.min(configuredMax, ...declared);
+export function tileZoomOffset(tileSize: number | undefined): number {
+  return typeof tileSize === 'number' && Number.isFinite(tileSize) && tileSize > 0 ? Math.log2(512 / tileSize) : 0;
+}
+
+/**
+ * Zoom maximal réellement exploitable : le plus petit entre la limite configurée et la limite de
+ * netteté des sources raster (imagerie). Au-delà, MapLibre étire les dernières tuiles : on n'autorise
+ * donc pas ce zoom (pas de pixellisation artificielle).
+ *
+ * Une source peut être donnée par son seul `maxzoom` (nombre : tuiles supposées de 512 px, comportement
+ * historique) ou avec sa taille de tuile ({ maxzoom, tileSize }) : la limite est alors exprimée en zoom
+ * de CARTE (maxzoom − log2(512 / tileSize)), sans quoi une source en tuiles de 256 px laisserait zoomer
+ * un niveau entier au-delà de ses pixels réels.
+ */
+export function effectiveMaxZoom(
+  configuredMax: number,
+  rasterSources: Array<number | RasterSourceLimits | undefined>,
+): number {
+  const limits = rasterSources
+    .map((s) => (typeof s === 'number' ? { maxzoom: s } : s))
+    .filter((s): s is RasterSourceLimits => !!s && typeof s.maxzoom === 'number' && Number.isFinite(s.maxzoom) && s.maxzoom > 0)
+    .map((s) => (s.maxzoom as number) - tileZoomOffset(s.tileSize));
+  return limits.length === 0 ? configuredMax : Math.min(configuredMax, ...limits);
 }
 
 /** Zoom de focalisation (sélection d'un lieu, GPS) : 18 au plus, jamais au-delà de la limite réelle. */

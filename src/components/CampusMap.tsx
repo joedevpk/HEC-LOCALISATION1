@@ -801,9 +801,13 @@ export function CampusMap({
     const applyRealMaxZoom = () => {
       try {
         const sources = map.getStyle()?.sources ?? {};
+        // maxzoom ET taille de tuile : la limite de netteté dépend des deux (voir tileZoomOffset).
         const declared = Object.entries(sources)
           .filter(([, src]) => (src as { type?: string }).type === 'raster')
-          .map(([id]) => (map.getSource(id) as { maxzoom?: number } | undefined)?.maxzoom);
+          .map(([id]) => {
+            const src = map.getSource(id) as { maxzoom?: number; tileSize?: number } | undefined;
+            return src ? { maxzoom: src.maxzoom, tileSize: src.tileSize } : undefined;
+          });
         const target = effectiveMaxZoom(getMapViewOptions(styleModeRef.current).maxZoom, declared);
         if (Math.abs(map.getMaxZoom() - target) > 0.01) map.setMaxZoom(target);
       } catch {

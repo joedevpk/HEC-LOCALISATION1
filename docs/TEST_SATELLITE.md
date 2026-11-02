@@ -4,7 +4,27 @@ Objectif : trouver le zoom au-delà duquel l'image n'apporte plus de détail (si
 pixels) pour le fournisseur configuré (`VITE_MAP_PROVIDER=maptiler`), puis le fixer sans modifier le code.
 Ce test n'a **pas** pu être réalisé par l'équipe de développement (pas d'accès réseau aux fournisseurs).
 
-## Protocole (5–10 minutes, sur ordinateur)
+## Méthode rapide et objective : `npm run probe:imagery` (2 minutes)
+La sonde télécharge les tuiles autour du campus pour chaque niveau de zoom, mesure sur les **pixels** si le niveau
+contient du détail propre ou n'est que l'agrandissement du précédent, et affiche la valeur à copier.
+Elle remplace l'ancienne comparaison du poids des fichiers (jamais calibrée).
+
+    # coordonnées du campus (Supabase ou relevé terrain) ; clés dans l'environnement du terminal
+    MAPTILER_KEY=... MAPBOX_TOKEN=... npm run probe:imagery -- --lng <LNG> --lat <LAT> --preset maptiler,esri,mapbox
+
+Lecture : colonne **verdict** (« détail réel » / « AGRANDI »), colonne **rapport** (chute du détail par rapport au niveau
+précédent : 0,3–0,9 = continue ; < 0,2 = rupture), puis « Dernier niveau avec détail réel » (résolution en m/px) et la ligne
+`VITE_MAP_MAXZOOM_SATELLITE=…` à définir sur Render (puis relancer un déploiement : variable lue au build).
+- La comparaison finale classe les fournisseurs du plus fin au moins fin. Ne changez de fournisseur que si l'écart est net
+  (≈ 2× ou plus) **et** si sa licence/son quota autorisent l'usage (Esri : service public utilisé ici pour mesurer seulement).
+- Si la sonde dit « limite non atteinte », augmentez `--zmax`. Si elle dit « zone peu texturée », mauvaises coordonnées ou
+  tuiles plates : vérifiez à la main avec le protocole ci-dessous.
+- Elle est calibrée sur une capture satellite réelle et une pyramide synthétique (voir `src/lib/imagery-probe.ts`) : c'est
+  une heuristique, la confirmation visuelle sur le campus reste la référence.
+- La netteté « parfaite » (1 pixel de tuile = 1 pixel d'écran) n'existe sur un écran Retina (×2 ou ×3) que si les tuiles sont haute
+  densité ; avec des tuiles classiques, chaque pixel de tuile s'étale sur 2 à 3 pixels d'écran, même au zoom recommandé.
+
+## Protocole manuel (confirmation visuelle)
 1. Ouvrez le site, passez en **Satellite**, centrez sur le campus.
 2. Ouvrez les outils de développement → onglet **Réseau**, filtrez sur « Img » ou sur le nom du fournisseur.
 3. Zoomez pas à pas (un niveau à la fois). À chaque niveau, notez : le niveau de zoom (`/z/x/y` dans l'URL des

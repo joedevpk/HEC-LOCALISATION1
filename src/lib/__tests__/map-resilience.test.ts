@@ -102,7 +102,7 @@ describe('pickTextFont', () => {
   });
 });
 
-import { effectiveMaxZoom, focusZoom } from '../map-resilience';
+import { effectiveMaxZoom, focusZoom, tileZoomOffset } from '../map-resilience';
 
 describe('effectiveMaxZoom / focusZoom', () => {
   it('limite le zoom au maxzoom déclaré par la source raster, jamais au-dessus', () => {
@@ -132,5 +132,31 @@ describe('readFallbackCampus', () => {
   it('accepte un centre valide et borne le zoom', () => {
     const c = readFallbackCampus({ VITE_FALLBACK_CENTER_LNG: '15.3', VITE_FALLBACK_CENTER_LAT: '-4.3', VITE_FALLBACK_ZOOM: '99' });
     expect(c).toMatchObject({ center_lng: 15.3, center_lat: -4.3, default_zoom: 14 });
+  });
+});
+
+describe('effectiveMaxZoom — tuiles de 256 px (limite exprimée en zoom de carte)', () => {
+  it('tileZoomOffset : 512 → 0, 256 → 1, 128 → 2 ; valeur absente ou invalide → 0', () => {
+    expect(tileZoomOffset(512)).toBe(0);
+    expect(tileZoomOffset(256)).toBe(1);
+    expect(tileZoomOffset(128)).toBe(2);
+    expect(tileZoomOffset(undefined)).toBe(0);
+    expect(tileZoomOffset(0)).toBe(0);
+    expect(tileZoomOffset(Number.NaN)).toBe(0);
+  });
+  it('source en tuiles de 256 px : un niveau de moins que le maxzoom (sinon pixels agrandis ×2)', () => {
+    expect(effectiveMaxZoom(19, [{ maxzoom: 17, tileSize: 256 }])).toBe(16);
+    expect(effectiveMaxZoom(19, [{ maxzoom: 20, tileSize: 256 }])).toBe(19);
+    expect(effectiveMaxZoom(19, [{ maxzoom: 22, tileSize: 256 }])).toBe(19);
+  });
+  it('source en tuiles de 512 px : inchangé', () => {
+    expect(effectiveMaxZoom(19, [{ maxzoom: 17, tileSize: 512 }])).toBe(17);
+  });
+  it('sans tileSize connu, comportement historique (512 px)', () => {
+    expect(effectiveMaxZoom(19, [{ maxzoom: 17 }])).toBe(17);
+  });
+  it('plusieurs sources : la plus contraignante l’emporte ; sources sans maxzoom ignorées', () => {
+    expect(effectiveMaxZoom(19, [{ maxzoom: 19, tileSize: 256 }, { maxzoom: 17, tileSize: 512 }, undefined, { tileSize: 256 }])).toBe(17);
+    expect(effectiveMaxZoom(19, [{ tileSize: 256 }])).toBe(19);
   });
 });
