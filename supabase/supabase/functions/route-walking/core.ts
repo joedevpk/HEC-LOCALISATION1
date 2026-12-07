@@ -9,7 +9,7 @@
  * ========================================================================= */
 
 export const MAX_STRAIGHT_KM = 25;
-export const ORS_URL = 'https://api.openrouteservice.org/v2/directions/foot-walking/geojson';
+export const ORS_URL = 'https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson';
 
 /** Zone par défaut : Kinshasa et alentours (lng min, lat min, lng max, lat max). Surchargeable. */
 export const DEFAULT_BBOX: Bbox = [14.0, -6.0, 17.0, -3.0];
